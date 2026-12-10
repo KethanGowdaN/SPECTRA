@@ -1,0 +1,5 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+body { margin: 0; color: #e6edff; font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  background: radial-gradient(circle at 15% 0%, #0d2250 0, transparent 40%), radial-gradient(circle at 90% 100%, #062a3a 0, transparent 40%), #050914; background-attachment: fixed; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: no-preference) { .rise { animation: rise .4s ease both; } }
