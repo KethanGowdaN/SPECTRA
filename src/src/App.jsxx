@@ -1,0 +1,293 @@
+import { useState } from "react";
+
+const initialReports = [
+  { id: 1, name: "Suspicious login attempt", type: "Authentication", severity: "High", status: "Investigating", date: "Today, 10:42 AM" },
+  { id: 2, name: "Unusual network traffic", type: "Network", severity: "Medium", status: "Open", date: "Today, 09:18 AM" },
+  { id: 3, name: "Outdated security configuration", type: "Configuration", severity: "Low", status: "Resolved", date: "Yesterday" },
+  { id: 4, name: "Multiple failed login attempts", type: "Authentication", severity: "High", status: "Open", date: "Yesterday" }
+];
+
+const navItems = [
+  ["Overview", "⌂"],
+  ["QR Verification", "▦"],
+  ["Reports", "▤"],
+  ["Risk Analysis", "◈"],
+  ["Security Testing", "⌘"]
+];
+
+function App() {
+  const [page, setPage] = useState("Overview");
+  const [reports, setReports] = useState(initialReports);
+  const [qrText, setQrText] = useState("");
+  const [qrResult, setQrResult] = useState("");
+  const [scanDone, setScanDone] = useState(false);
+  const [checks, setChecks] = useState([true, true, false, false, true]);
+
+  function verifyQR(e) {
+    e.preventDefault();
+    setQrResult(
+      qrText.trim()
+        ? "Input received. This demo checks only that text was entered; it does not authenticate or verify a QR code."
+        : "Please enter QR text or a URL."
+    );
+  }
+
+  function runDemoScan() {
+    setScanDone(true);
+  }
+
+  function exportCSV() {
+    const rows = [
+      ["ID", "Name", "Type", "Severity", "Status", "Date"],
+      ...reports.map(r => [r.id, r.name, r.type, r.severity, r.status, r.date])
+    ];
+    const csv = rows.map(row =>
+      row.map(value => `"${String(value).replaceAll('"', '""')}"`).join(",")
+    ).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "spectra-reports.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const completed = checks.filter(Boolean).length;
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-mark">S</div>
+          <div>
+            <h1>SPECTRA</h1>
+            <span>SECURITY CONSOLE</span>
+          </div>
+        </div>
+
+        <div className="nav-label">WORKSPACE</div>
+        <nav>
+          {navItems.map(([name, symbol]) => (
+            <button
+              key={name}
+              className={`nav-button ${page === name ? "active" : ""}`}
+              onClick={() => setPage(name)}
+            >
+              <span className="nav-symbol">{symbol}</span>
+              {name}
+              {page === name && <span className="nav-indicator" />}
+            </button>
+          ))}
+        </nav>
+
+        <div className="sidebar-bottom">
+          <div className="status-dot" />
+          <div>
+            <strong>System interface</strong>
+            <small>Demo environment</small>
+          </div>
+        </div>
+      </aside>
+
+      <main className="main-area">
+        <header className="topbar">
+          <div>
+            <div className="eyebrow">CYBERSECURITY PLATFORM / WORKSPACE</div>
+            <h2>{page}</h2>
+          </div>
+          <div className="top-right">
+            <span className="live-pill"><i /> DEMO MODE</span>
+            <div className="avatar">S</div>
+          </div>
+        </header>
+
+        {page === "Overview" && (
+          <section className="content">
+            <div className="welcome">
+              <div>
+                <div className="eyebrow">SECURITY OVERVIEW</div>
+                <h2>Good day. Here's your security snapshot.</h2>
+                <p>Monitor sample security events and explore the SPECTRA dashboard.</p>
+              </div>
+              <div className="welcome-icon">⌁</div>
+            </div>
+
+            <div className="stats-grid">
+              <Stat label="Total Reports" value={reports.length} note="Recorded demo events" icon="▤" />
+              <Stat label="High Severity" value={reports.filter(r => r.severity === "High").length} note="Requires attention" icon="⚠" />
+              <Stat label="Resolved" value={reports.filter(r => r.status === "Resolved").length} note="Marked as resolved" icon="✓" />
+              <Stat label="Security Score" value="78/100" note="Illustrative sample score" icon="◈" />
+            </div>
+
+            <div className="section-heading">
+              <div>
+                <div className="eyebrow">ACTIVITY</div>
+                <h3>Recent security reports</h3>
+              </div>
+              <button className="secondary-button" onClick={() => setPage("Reports")}>View all reports →</button>
+            </div>
+
+            <ReportTable reports={reports.slice(0, 4)} />
+
+            <div className="info-banner">
+              <span>ⓘ</span>
+              <p><strong>Demo data:</strong> Dashboard numbers and reports are sample records, not live security monitoring results.</p>
+            </div>
+          </section>
+        )}
+
+        {page === "QR Verification" && (
+          <section className="content narrow">
+            <Panel>
+              <div className="eyebrow">QR SECURITY TOOL</div>
+              <h3>QR Code Input Check</h3>
+              <p className="muted">Enter the text or URL obtained from a QR code. This demo does not confirm whether a QR code is genuine or safe.</p>
+              <form onSubmit={verifyQR} className="form">
+                <label htmlFor="qr-input">QR content</label>
+                <textarea
+                  id="qr-input"
+                  value={qrText}
+                  onChange={e => setQrText(e.target.value)}
+                  placeholder="Paste QR code text or URL here..."
+                  rows="5"
+                />
+                <button className="primary-button" type="submit">Check input</button>
+              </form>
+              {qrResult && <div className="result-box">{qrResult}</div>}
+            </Panel>
+            <div className="info-banner">
+              <span>ⓘ</span>
+              <p>Never open unknown QR links just because they look familiar. Use a trusted QR scanning and URL reputation backend for real verification.</p>
+            </div>
+          </section>
+        )}
+
+        {page === "Reports" && (
+          <section className="content">
+            <div className="section-heading">
+              <div>
+                <div className="eyebrow">EVENT MANAGEMENT</div>
+                <h3>Security reports</h3>
+                <p className="muted">Review and export the sample reports.</p>
+              </div>
+              <button className="primary-button" onClick={exportCSV}>↓ Export CSV</button>
+            </div>
+            <ReportTable reports={reports} />
+            <div className="report-actions">
+              <button className="secondary-button" onClick={() => setReports(initialReports)}>Reset demo reports</button>
+            </div>
+          </section>
+        )}
+
+        {page === "Risk Analysis" && (
+          <section className="content">
+            <div className="eyebrow">RISK MANAGEMENT</div>
+            <h3>Risk analysis</h3>
+            <p className="muted">Illustrative risk distribution based on the sample report list.</p>
+            <div className="risk-grid">
+              {["High", "Medium", "Low"].map(level => {
+                const count = reports.filter(r => r.severity === level).length;
+                const percent = reports.length ? (count / reports.length) * 100 : 0;
+                return (
+                  <Panel key={level}>
+                    <div className="risk-top">
+                      <span className={`severity ${level.toLowerCase()}`}>{level} risk</span>
+                      <strong>{count}</strong>
+                    </div>
+                    <div className="progress"><span style={{ width: `${percent}%` }} /></div>
+                    <p className="muted">{Math.round(percent)}% of sample reports</p>
+                  </Panel>
+                );
+              })}
+            </div>
+            <Panel>
+              <h3>Suggested review priorities</h3>
+              <ul className="recommendations">
+                <li>Review high-severity authentication alerts first.</li>
+                <li>Investigate unexpected network activity.</li>
+                <li>Keep software and security configurations updated.</li>
+                <li>Document findings and track remediation.</li>
+              </ul>
+            </Panel>
+          </section>
+        )}
+
+        {page === "Security Testing" && (
+          <section className="content narrow">
+            <Panel>
+              <div className="eyebrow">SECURITY READINESS</div>
+              <h3>Security checklist</h3>
+              <p className="muted">Tick items as your team reviews them.</p>
+              <div className="check-progress">
+                <div className="progress"><span style={{ width: `${completed / checks.length * 100}%` }} /></div>
+                <strong>{completed}/{checks.length} completed</strong>
+              </div>
+              <div className="check-list">
+                {[
+                  "HTTPS is enabled",
+                  "Dependencies are reviewed",
+                  "Authentication is configured",
+                  "Input validation is implemented",
+                  "Secrets are kept out of source code"
+                ].map((item, index) => (
+                  <label className="check-item" key={item}>
+                    <input
+                      type="checkbox"
+                      checked={checks[index]}
+                      onChange={() => setChecks(old => old.map((v, i) => i === index ? !v : v))}
+                    />
+                    <span>{item}</span>
+                  </label>
+                ))}
+              </div>
+            </Panel>
+            <button className="secondary-button" onClick={runDemoScan}>Run demo readiness check</button>
+            {scanDone && <div className="result-box">Checklist review completed. This is a manual demo checklist, not an automated vulnerability scan.</div>}
+          </section>
+        )}
+
+        <footer> SPECTRA © 2026 <span>Cybersecurity dashboard · Demo interface</span></footer>
+      </main>
+    </div>
+  );
+}
+
+function Stat({ label, value, note, icon }) {
+  return (
+    <div className="stat-card">
+      <div className="stat-top"><span>{label}</span><b>{icon}</b></div>
+      <strong className="stat-value">{value}</strong>
+      <small>{note}</small>
+    </div>
+  );
+}
+
+function Panel({ children }) {
+  return <div className="panel">{children}</div>;
+}
+
+function ReportTable({ reports }) {
+  return (
+    <div className="table-wrap">
+      <table>
+        <thead>
+          <tr><th>REPORT</th><th>TYPE</th><th>SEVERITY</th><th>STATUS</th><th>DATE</th></tr>
+        </thead>
+        <tbody>
+          {reports.map(report => (
+            <tr key={report.id}>
+              <td className="report-name">{report.name}</td>
+              <td>{report.type}</td>
+              <td><span className={`severity ${report.severity.toLowerCase()}`}>{report.severity}</span></td>
+              <td><span className={`status ${report.status.toLowerCase()}`}>{report.status}</span></td>
+              <td>{report.date}</td>
+            </tr>
+          ))}
+          {reports.length === 0 && <tr><td colSpan="5">No reports found.</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export default App;
