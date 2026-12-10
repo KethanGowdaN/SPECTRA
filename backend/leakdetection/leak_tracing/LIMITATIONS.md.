@@ -1,0 +1,7 @@
+# Leak Tracing: Limitations
+
+1. Our tests use fake data. Real questions share more wording, so the
+   matching threshold may need tuning.
+2. A leak with very few questions from one source gives only Low confidence.
+3. Questions edited by more than about 10% of their words may not match.
+4. Confidence comes from a statistical chance test. It is evidence, not proof.
